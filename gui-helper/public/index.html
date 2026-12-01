@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<title>Mobi GUI Helper</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#121722;--panel2:#171e2b;--line:#273246;--text:#edf2fa;--muted:#9aa8bb;--accent:#75e0bd;--accent2:#b1f5df;--danger:#ff9c9c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a2a32 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#a4f4d8,#4eaa9a);display:grid;place-items:center;color:#08231d;font-weight:900;font-size:18px}.brand{font-size:18px;font-weight:800;letter-spacing:.2px}.sub{font-size:12px;color:var(--muted)}.status{margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:11px}
+h1{font-size:clamp(27px,6vw,42px);line-height:1.08;letter-spacing:-1.3px;margin:22px 0 10px}.lead{color:var(--muted);max-width:640px;margin:0 0 22px}.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.65fr);gap:14px}.panel{background:linear-gradient(180deg,#151c28,#111722);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 14px 45px #0003}.panel h2{font-size:14px;margin:0 0 14px}.field{display:block;font-size:12px;color:#c1ccda;margin:14px 0 7px}textarea,select{width:100%;background:#0c111a;border:1px solid #2a3548;border-radius:11px;color:var(--text);padding:12px;font:inherit;outline:none}textarea:focus,select:focus{border-color:var(--accent)}textarea{min-height:150px;resize:vertical}select{height:44px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:11px;background:var(--accent);color:#09231c;font-weight:800;padding:13px 17px;font-size:14px;cursor:pointer;min-height:46px}.btn:disabled{opacity:.55;cursor:wait}.btn.secondary{background:#202a39;color:var(--text);border:1px solid #334157}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hint{font-size:11px;color:var(--muted);margin-top:10px}.templates{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid #334157;background:#182231;color:#cbd6e5;border-radius:999px;padding:8px 11px;font-size:12px;cursor:pointer}.output{margin-top:14px}.output-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.output-head h2{margin:0}.code{white-space:pre-wrap;overflow-wrap:anywhere;background:#090d14;border:1px solid #273246;border-radius:12px;padding:14px;min-height:180px;max-height:560px;overflow:auto;font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#d8e7e2}.empty{color:#8291a5}.notice{border:1px solid #39534e;background:#12221f;color:#b8e8d7;border-radius:12px;padding:11px 12px;font-size:12px;margin-top:14px}.error{color:var(--danger);font-size:12px;margin-top:10px;min-height:18px}.side-list{padding:0;margin:0;list-style:none}.side-list li{padding:11px 0;border-bottom:1px solid #273246;color:#c3cedc;font-size:13px}.side-list li:last-child{border:0}.num{color:var(--accent);font-weight:800;margin-right:8px}.foot{color:#77869a;font-size:11px;text-align:center;margin-top:24px}
+@media(max-width:720px){.wrap{padding:16px 12px 36px}.layout{grid-template-columns:1fr}.panel{padding:15px}.status{font-size:10px}.row{grid-template-columns:1fr}.actions .btn{flex:1}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="mark">M</div>
+    <div><div class="brand">MOBI GUI HELPER</div><div class="sub">AI-powered Luau UI builder</div></div>
+    <div class="status" id="status">checking server…</div>
+  </header>
+  <h1>build the interface.<br>skip the busywork.</h1>
+  <p class="lead">describe the Roblox GUI He wants. get a complete Luau script with mobile-friendly sizing and exact placement instructions.</p>
+  <div class="layout">
+    <section class="panel">
+      <h2>AI BUILDER</h2>
+      <label class="field" for="prompt">what should it build?</label>
+      <textarea id="prompt" maxlength="6000" placeholder="Example: make a draggable dark inventory GUI with 6 item slots, close button, mobile scaling, and smooth open/close animation…"></textarea>
+      <div class="row">
+        <div><label class="field" for="type">script type</label><select id="type"><option>LocalScript</option><option>Script</option><option>ModuleScript</option></select></div>
+        <div><label class="field" for="context">project context</label><select id="context"><option value="">No extra context</option><option value="R6 character game; mobile-first controls">R6 / mobile game</option><option value="First-person game; avoid covering the crosshair">First-person game</option><option value="Existing ScreenGui; preserve current hierarchy">Existing GUI</option></select></div>
+      </div>
+      <div class="actions"><button class="btn" id="generate">generate script</button><button class="btn secondary" id="clear">clear</button></div>
+      <div class="error" id="error" role="status"></div>
+      <div class="notice">safe workflow: generate here, copy the code, then paste it into a script using Studio Mobi's own supported editor. this page does not connect to a live editor or use Delta Executor.</div>
+      <div class="output">
+        <div class="output-head"><h2>GENERATED OUTPUT</h2><button class="btn secondary" id="copy" disabled>copy</button></div>
+        <pre class="code" id="result"><span class="empty">your complete Luau script will appear here.</span></pre>
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>QUICK STARTERS</h2>
+      <div class="templates">
+        <button class="chip" data-prompt="Create a polished mobile-friendly main menu ScreenGui with Play, Shop, Settings buttons, a title, background panel, rounded corners, and responsive scaling. Include button callbacks as clearly marked functions.">Main menu</button>
+        <button class="chip" data-prompt="Create a draggable inventory ScreenGui with 12 item slots, close button, selected-item highlight, and touch-friendly sizing.">Inventory</button>
+        <button class="chip" data-prompt="Create a custom hotbar with 5 slots, key labels for PC, touch-friendly tap selection for mobile, selected slot styling, and responsive scaling.">Hotbar</button>
+        <button class="chip" data-prompt="Create a clean settings GUI with music and SFX sliders, a sensitivity slider, toggle buttons, and a close button.">Settings</button>
+        <button class="chip" data-prompt="Create a compact notification system with a reusable function to show stacked notifications with title, message, and timed fade-out.">Notifications</button>
+        <button class="chip" data-prompt="Create a shop GUI with item cards, prices, buy buttons, scrolling, and a server-validated RemoteEvent purchase flow. Include both client and server scripts with exact placement.">Shop</button>
+      </div>
+      <h2 style="margin-top:24px">HOW IT WORKS</h2>
+      <ul class="side-list">
+        <li><span class="num">01</span>describe the UI or feature</li>
+        <li><span class="num">02</span>choose the script type</li>
+        <li><span class="num">03</span>generate the complete Luau</li>
+        <li><span class="num">04</span>copy it into Studio Mobi</li>
+      </ul>
+      <p class="hint">API credentials stay on the server. never paste Roblox cookies, passwords, or session tokens here.</p>
+    </aside>
+  </div>
+  <div class="foot">Mobi GUI Helper · independent community tool · not affiliated with Roblox</div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let lastAnswer = "";
+async function health(){
+  try { const r=await fetch("/api/health"); const d=await r.json(); $("status").textContent=d.ok?"AI SERVER ONLINE":"server unavailable"; }
+  catch { $("status").textContent="server offline"; }
+}
+$("generate").addEventListener("click", async () => {
+  const prompt=$("prompt").value.trim();
+  $("error").textContent="";
+  if(!prompt){$("error").textContent="describe the GUI first.";return;}
+  $("generate").disabled=true;$("generate").textContent="generating…";
+  $("result").textContent="building the script…";$("copy").disabled=true;
+  try{
+    const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,outputType:$("type").value,context:$("context").value})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"request failed");
+    lastAnswer=d.answer;$("result").textContent=lastAnswer;$("copy").disabled=false;
+  }catch(e){$("result").textContent="";$("error").textContent=e.message;}
+  finally{$("generate").disabled=false;$("generate").textContent="generate script";}
+});
+$("copy").addEventListener("click",async()=>{
+  if(!lastAnswer)return;
+  try{await navigator.clipboard.writeText(lastAnswer);$("copy").textContent="copied";setTimeout(()=>$("copy").textContent="copy",1200);}
+  catch{$("error").textContent="clipboard unavailable; select and copy the output manually.";}
+});
+$("clear").addEventListener("click",()=>{$("prompt").value="";$("result").innerHTML='<span class="empty">your complete Luau script will appear here.</span>';$("error").textContent="";lastAnswer="";$("copy").disabled=true;});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{$("prompt").value=b.dataset.prompt;$("prompt").focus();}));
+health();
+</script>
+</body>
+</html>
