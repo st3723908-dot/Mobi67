@@ -101,9 +101,6 @@ app.post("/api/generate", rateLimit, async (req, res) => {
   }
 });
 
-app.get("*", (_req, res) => {
-  res.sendFile(path.join(publicDir, "index.html"));
-});
 
 app.listen(PORT, () => {
   console.log(`Mobi GUI Helper listening on port ${PORT}`);
