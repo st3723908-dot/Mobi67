@@ -1,28 +1,21 @@
 # Mobi GUI Helper
 
-A mobile-first AI assistant that generates complete Roblox Luau GUI scripts for use in the Studio Mobi editor.
+A mobile-first, custom-coded Roblox Luau GUI generator for Studio Mobi.
 
-## What it does
+## No external AI API
 
-- Generates ScreenGui, LocalScript, Script, and ModuleScript code from a natural-language request.
-- Includes mobile-friendly sizing and touch targets.
-- Provides starter prompts for menus, inventories, hotbars, settings, notifications, and shops.
-- Keeps the OpenAI API key on the server.
-- Does not inject code, connect to Delta Executor, or claim to modify a live Studio Mobi session.
+This version removes OpenAI and all other hosted AI dependencies. The backend is a custom JavaScript rule-and-template engine that interprets common GUI requests and assembles complete Luau scripts. It supports starter layouts for menus, inventories, hotbars, shops, settings, and notifications.
+
+**Honest limitation:** this is not a trained large language model. It does not understand arbitrary requests as flexibly as a hosted LLM. It is a deterministic generator that can be extended with more intent rules and templates. No API key or model subscription is required.
 
 ## Deploy from an iPhone
 
-1. Open this repository in GitHub and open the `gui-helper` folder.
-2. Deploy the repository to a Node.js host such as Render.
-3. Set the service root directory to `gui-helper`.
-4. Set build command to `npm install`.
-5. Set start command to `npm start`.
-6. Add these private environment variables in the hosting dashboard:
-   - `OPENAI_API_KEY` = He's own OpenAI API key
-   - `OPENAI_MODEL` = `gpt-5.5` (optional; default is already set)
-7. Deploy. Open the service URL on the iPhone.
-
-Do not put the API key in GitHub files, browser JavaScript, or chat messages. The app will show a clear server configuration error until the environment variable is set.
+1. Deploy this repository to a Node.js host such as Render.
+2. Set the service root directory to `gui-helper`.
+3. Build command: `npm install`.
+4. Start command: `npm start`.
+5. No API key or secret environment variables are needed.
+6. Open the deployed service URL on the iPhone.
 
 ## Local run
 
@@ -31,22 +24,16 @@ Requires Node.js 20+.
 ```sh
 cd gui-helper
 npm install
-OPENAI_API_KEY="your-key" npm start
+npm start
 ```
 
 Open `http://localhost:3000`.
 
 ## Studio Mobi workflow
 
-1. Generate the script.
-2. Copy the complete output.
-3. In Studio Mobi, create the correct script type using the editor features the app actually supports.
-4. Paste the code and test it in the place.
+1. Describe the GUI and generate the script.
+2. Copy the complete Luau output.
+3. Create the corresponding script type using Studio Mobi's supported editor.
+4. Paste and test it in the place.
 
-This is a code-generation helper, not a live editor bridge. A real live bridge would require a documented Studio Mobi API or an official integration that can read and write the active editor DataModel.
-
-## Security
-
-- API keys are read only from server environment variables.
-- Request body is size-limited and rate-limited.
-- Roblox passwords, cookies, and session tokens are never requested.
+This is a code-generation helper, not a live editor bridge. It does not connect to Delta Executor or claim to modify a live Studio Mobi session. A real live bridge requires a documented Studio Mobi API or official integration with permission to read and modify the active editor DataModel.
