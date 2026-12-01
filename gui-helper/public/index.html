@@ -17,14 +17,14 @@ h1{font-size:clamp(27px,6vw,42px);line-height:1.08;letter-spacing:-1.3px;margin:
 <main class="wrap">
   <header class="top">
     <div class="mark">M</div>
-    <div><div class="brand">MOBI GUI HELPER</div><div class="sub">AI-powered Luau UI builder</div></div>
+    <div><div class="brand">MOBI GUI HELPER</div><div class="sub">custom Luau UI builder</div></div>
     <div class="status" id="status">checking server…</div>
   </header>
   <h1>build the interface.<br>skip the busywork.</h1>
   <p class="lead">describe the Roblox GUI He wants. get a complete Luau script with mobile-friendly sizing and exact placement instructions.</p>
   <div class="layout">
     <section class="panel">
-      <h2>AI BUILDER</h2>
+      <h2>SCRIPT BUILDER</h2>
       <label class="field" for="prompt">what should it build?</label>
       <textarea id="prompt" maxlength="6000" placeholder="Example: make a draggable dark inventory GUI with 6 item slots, close button, mobile scaling, and smooth open/close animation…"></textarea>
       <div class="row">
@@ -65,7 +65,7 @@ h1{font-size:clamp(27px,6vw,42px);line-height:1.08;letter-spacing:-1.3px;margin:
 const $ = (id) => document.getElementById(id);
 let lastAnswer = "";
 async function health(){
-  try { const r=await fetch("/api/health"); const d=await r.json(); $("status").textContent=d.ok?"AI SERVER ONLINE":"server unavailable"; }
+  try { const r=await fetch("/api/health"); const d=await r.json(); $("status").textContent=d.ok?"GENERATOR ONLINE":"server unavailable"; }
   catch { $("status").textContent="server offline"; }
 }
 $("generate").addEventListener("click", async () => {
