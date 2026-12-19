@@ -1,0 +1,272 @@
+name: FORMA iOS Build
+
+on:
+  push:
+    paths:
+      - "forma-studio-ios/input/**"
+      - "forma-studio-ios/README.md"
+      - ".github/workflows/forma-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forma-ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Locate source APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find forma-studio-ios/input -maxdepth 1 -type f -iname '*.apk' -print -quit 2>/dev/null || true)"
+          if [[ -z "$APK" ]]; then
+            echo "::error::Upload the original Forma Studio APK to forma-studio-ios/input/ first."
+            exit 1
+          fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: forma-studio-ios/package-lock.json
+
+      - name: Extract FORMA web application
+        working-directory: forma-studio-ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p www
+          unzip -p "${{ github.workspace }}/${{ steps.apk.outputs.path }}" assets/www/app/src/main/assets/index.html > www/index.html
+          unzip -o "${{ github.workspace }}/${{ steps.apk.outputs.path }}" 'assets/www/app/src/main/assets/*' -d /tmp/forma-apk-assets >/dev/null
+          cp -R /tmp/forma-apk-assets/assets/www/app/src/main/assets/. www/
+          test -s www/index.html
+          test -s www/three.min.js
+          test -s www/v12.js
+
+      - name: Install Capacitor
+        working-directory: forma-studio-ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > package.json <<'JSON'
+          {
+            "name": "forma-studio-ios",
+            "version": "1.0.0",
+            "private": true,
+            "scripts": {
+              "ios:sync": "cap sync ios"
+            },
+            "dependencies": {
+              "@capacitor/app": "^6.0.0",
+              "@capacitor/browser": "^6.0.0",
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/filesystem": "^6.0.0",
+              "@capacitor/ios": "^6.0.0",
+              "@capacitor/share": "^6.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.0.0"
+            }
+          }
+          JSON
+          npm install
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.forma.studio",
+            "appName": "FORMA Studio",
+            "webDir": "www",
+            "ios": {
+              "contentInset": "never",
+              "backgroundColor": "#151516"
+            }
+          }
+          JSON
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Add iOS compatibility bridge
+        working-directory: forma-studio-ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > www/ios-bridge.js <<'JS'
+          (function () {
+            "use strict";
+            var C = window.Capacitor;
+            var P = C && C.Plugins ? C.Plugins : {};
+            var Browser = P.Browser;
+            var Filesystem = P.Filesystem;
+            var Share = P.Share;
+            var App = P.App;
+
+            window.FormaNative = {
+              versionCode: 1,
+              versionName: "1.0.0",
+              openUrl: function (url) {
+                if (Browser && Browser.open) Browser.open({ url: String(url) });
+                else window.open(String(url), "_blank", "noopener");
+              },
+              updateStatus: function () {
+                return JSON.stringify({
+                  state: "error",
+                  msg: "iOS updates are installed from the GitHub Actions IPA artifact."
+                });
+              },
+              installUpdate: function () {
+                window.FormaNative.openUrl("https://github.com/st3723908-dot/Mobi67/actions");
+              }
+            };
+
+            function toBase64(blob) {
+              return new Promise(function (resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function () {
+                  resolve(String(reader.result).split(",")[1] || "");
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+            }
+
+            async function exportBlob(blob, name) {
+              if (!Filesystem || !Share) throw new Error("iOS file sharing is unavailable.");
+              var safe = String(name || "FORMA-export").replace(/[\\/:*?"<>|]/g, "_");
+              var data = await toBase64(blob);
+              var saved = await Filesystem.writeFile({
+                path: "FORMA/" + safe,
+                data: data,
+                directory: "CACHE",
+                recursive: true
+              });
+              var uri = await Filesystem.getUri({
+                path: "FORMA/" + safe,
+                directory: "CACHE"
+              });
+              await Share.share({
+                title: safe,
+                url: uri.uri || saved.uri,
+                dialogTitle: "Save or share your FORMA export"
+              });
+            }
+
+            document.addEventListener("click", function (event) {
+              var anchor = event.target && event.target.closest
+                ? event.target.closest("a[download]")
+                : null;
+              if (!anchor) return;
+              var href = anchor.href || "";
+              if (!href.startsWith("blob:") && !href.startsWith("data:")) return;
+              event.preventDefault();
+              event.stopPropagation();
+              fetch(href).then(function (response) { return response.blob(); })
+                .then(function (blob) { return exportBlob(blob, anchor.download); })
+                .catch(function (error) {
+                  console.error("FORMA export failed:", error);
+                  alert("Could not prepare the export. Please try again.");
+                });
+            }, true);
+
+            function resumeForma() {
+              try {
+                if (typeof window.qPoll === "function" && window.S && window.S.qs) window.qPoll();
+                if (typeof window.__resumeMusic === "function") window.__resumeMusic();
+              } catch (error) {
+                console.warn("FORMA resume hook:", error);
+              }
+            }
+
+            if (App && App.addListener) {
+              App.addListener("appUrlOpen", function (event) {
+                if (event && event.url && event.url.indexOf("forma://oauth/done") === 0) {
+                  setTimeout(resumeForma, 250);
+                }
+              });
+              App.addListener("appStateChange", function (state) {
+                if (state && state.isActive) setTimeout(resumeForma, 250);
+              });
+            }
+
+            window.addEventListener("beforeunload", function () {
+              try {
+                if (typeof window.__pauseMusic === "function") window.__pauseMusic();
+              } catch (_) {}
+            });
+          })();
+          JS
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("www/index.html")
+          s = p.read_text(encoding="utf-8")
+          tag = '<script src="ios-bridge.js"></script>'
+          if tag not in s:
+              if "</head>" in s:
+                  s = s.replace("</head>", tag + "</head>", 1)
+              else:
+                  s = tag + s
+          p.write_text(s, encoding="utf-8")
+          PY
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path("ios/App/App/Info.plist")
+          data = plistlib.loads(p.read_bytes())
+          data["CFBundleURLTypes"] = [{
+              "CFBundleURLName": "com.forma.studio.oauth",
+              "CFBundleURLSchemes": ["forma"]
+          }]
+          data["UISupportedInterfaceOrientations"] = [
+              "UIInterfaceOrientationPortrait",
+              "UIInterfaceOrientationLandscapeLeft",
+              "UIInterfaceOrientationLandscapeRight"
+          ]
+          data["UISupportedInterfaceOrientations~ipad"] = [
+              "UIInterfaceOrientationPortrait",
+              "UIInterfaceOrientationPortraitUpsideDown",
+              "UIInterfaceOrientationLandscapeLeft",
+              "UIInterfaceOrientationLandscapeRight"
+          ]
+          p.write_bytes(plistlib.dumps(data))
+          PY
+          npx cap sync ios
+
+      - name: Build iOS application
+        working-directory: forma-studio-ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          APP="build/DerivedData/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && /usr/bin/zip -qry ../../FORMA-iOS-unsigned.ipa Payload)
+          test -s FORMA-iOS-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FORMA-iOS-unsigned
+          path: forma-studio-ios/FORMA-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
