@@ -4,8 +4,6 @@ on:
   push:
     paths:
       - "forma-studio-ios/input/**"
-      - "forma-studio-ios/README.md"
-      - ".github/workflows/forma-ios.yml"
   workflow_dispatch:
 
 permissions:
@@ -40,8 +38,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: forma-studio-ios/package-lock.json
 
       - name: Extract FORMA web application
         working-directory: forma-studio-ios
